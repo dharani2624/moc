@@ -68,7 +68,18 @@ class _UrbaniaAppState extends State<UrbaniaApp> {
               )
             : Scaffold(
                 key: const ValueKey('main-shell'),
-                body: IndexedStack(index: _selectedIndex, children: destinations),
+                body: SafeArea(
+                  top: false,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: IndexedStack(
+                        index: _selectedIndex,
+                        children: destinations,
+                      ),
+                    ),
+                  ),
+                ),
                 bottomNavigationBar: NavigationBar(
                   selectedIndex: _selectedIndex,
                   onDestinationSelected: (index) =>
