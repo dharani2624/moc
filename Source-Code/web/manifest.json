@@ -1,11 +1,11 @@
 {
-    "name": "rainwater_calculator",
-    "short_name": "rainwater_calculator",
+    "name": "Urbania",
+    "short_name": "Urbania",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Municipality guide app that organizes government procedures and service information into clear steps and useful reference details.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

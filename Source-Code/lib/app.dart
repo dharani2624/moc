@@ -1,33 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/calculator_screen.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/guide_screen.dart';
-import 'screens/history_screen.dart';
+import 'core/app_constants.dart';
+import 'routes/app_routes.dart';
+import 'screens/checklist_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/reference_screen.dart';
+import 'screens/services_screen.dart';
 import 'theme/app_theme.dart';
 
-class RainWaterApp extends StatefulWidget {
-  const RainWaterApp({super.key});
+class UrbaniaApp extends StatefulWidget {
+  const UrbaniaApp({super.key});
 
   @override
-  State<RainWaterApp> createState() => _RainWaterAppState();
+  State<UrbaniaApp> createState() => _UrbaniaAppState();
 }
 
-class _RainWaterAppState extends State<RainWaterApp> {
+class _UrbaniaAppState extends State<UrbaniaApp> {
   final ThemeMode _themeMode = ThemeMode.system;
-  int _selectedIndex = 0;
+  int _selectedIndex = AppRoutes.homeIndex;
 
   @override
   Widget build(BuildContext context) {
     final destinations = <Widget>[
-      DashboardScreen(onCalculate: () => setState(() => _selectedIndex = 1)),
-      const CalculatorScreen(),
-      const HistoryScreen(),
-      const GuideScreen(),
+      HomeScreen(
+        onExploreServices: () => setState(() => _selectedIndex = AppRoutes.servicesIndex),
+      ),
+      const ServicesScreen(),
+      const ChecklistScreen(),
+      const ReferenceScreen(),
     ];
 
     return MaterialApp(
-      title: 'RainWater Calculator',
+      title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
@@ -38,10 +42,26 @@ class _RainWaterAppState extends State<RainWaterApp> {
           selectedIndex: _selectedIndex,
           onDestinationSelected: (index) => setState(() => _selectedIndex = index),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Calculate'),
-            NavigationDestination(icon: Icon(Icons.history_outlined), selectedIcon: Icon(Icons.history), label: 'History'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Guide'),
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.account_balance_outlined),
+              selectedIcon: Icon(Icons.account_balance),
+              label: 'Services',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.checklist_outlined),
+              selectedIcon: Icon(Icons.checklist),
+              label: 'Checklist',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book),
+              label: 'Reference',
+            ),
           ],
         ),
       ),
