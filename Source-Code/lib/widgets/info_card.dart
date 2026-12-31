@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Reusable Material 3 card with a tinted icon badge, title, subtitle,
+/// optional trailing widget, and tap callback.
 class InfoCard extends StatelessWidget {
   const InfoCard({
     super.key,
@@ -11,11 +13,22 @@ class InfoCard extends StatelessWidget {
     this.onTap,
   });
 
+  /// Icon displayed inside the leading rounded badge.
   final IconData icon;
+
+  /// Primary heading text.
   final String title;
+
+  /// Secondary description text.
   final String subtitle;
+
+  /// Optional tint color for the icon badge; defaults to theme primary.
   final Color? accentColor;
+
+  /// Optional widget rendered at the end of the row (e.g. chevron or button).
   final Widget? trailing;
+
+  /// Optional callback invoked when the card is tapped.
   final VoidCallback? onTap;
 
   @override
