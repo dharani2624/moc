@@ -26,6 +26,8 @@ class _UrbaniaAppState extends State<UrbaniaApp> {
     final destinations = <Widget>[
       HomeScreen(
         onExploreServices: () => setState(() => _selectedIndex = AppRoutes.servicesIndex),
+        onOpenChecklist: () => setState(() => _selectedIndex = AppRoutes.checklistIndex),
+        onOpenReference: () => setState(() => _selectedIndex = AppRoutes.referenceIndex),
       ),
       const ServicesScreen(),
       const ChecklistScreen(),
