@@ -136,6 +136,74 @@ class AuthService {
     return null;
   }
 
+  Future<AuthResult> login({
+    required String email,
+    required String password,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final users = await _loadUsers();
+    final match = users.where((u) => u.email == normalizedEmail).toList();
+    if (match.isEmpty) {
+      return const AuthResult(
+        success: false,
+        message: 'No account found with this email address.',
+      );
+    }
+
+    final user = match.first;
+    final hashed = _hashPassword(password, user.passwordSalt);
+    if (hashed != user.passwordHash) {
+      return const AuthResult(
+        success: false,
+        message: 'Incorrect password. Please try again.',
+      );
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_currentUserKey, normalizedEmail);
+    return AuthResult(
+      success: true,
+      message: 'Signed in successfully.',
+      user: user,
+    );
+  }
+
+  Future<AuthResult> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final users = await _loadUsers();
+    final index = users.indexWhere((u) => u.email == normalizedEmail);
+    if (index == -1) {
+      return const AuthResult(
+        success: false,
+        message: 'No account found with this email address.',
+      );
+    }
+
+    final existing = users[index];
+    final newSalt = _generateSalt();
+    users[index] = RegisteredUser(
+      name: existing.name,
+      email: existing.email,
+      mobile: existing.mobile,
+      passwordSalt: newSalt,
+      passwordHash: _hashPassword(newPassword, newSalt),
+      createdAt: existing.createdAt,
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _usersKey,
+      jsonEncode(users.map((u) => u.toJson()).toList()),
+    );
+    return const AuthResult(
+      success: true,
+      message: 'Password updated. You can now sign in.',
+    );
+  }
+
   Future<void> signOut() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_currentUserKey);

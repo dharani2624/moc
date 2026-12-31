@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/info_card.dart';
 import '../widgets/section_header.dart';
 import 'checklist_screen.dart';
+import 'login_screen.dart';
 import 'reference_screen.dart';
 import 'register_screen.dart';
 
@@ -29,6 +30,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _loadCurrentUser() async {
     final user = await _authService.getCurrentUser();
     if (mounted) {
+      setState(() => _currentUser = user);
+    }
+  }
+
+  Future<void> _openLogin() async {
+    final user = await Navigator.of(context).push<RegisteredUser>(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
+    if (user != null && mounted) {
       setState(() => _currentUser = user);
     }
   }
@@ -109,20 +119,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: user == null
-                        ? FilledButton.icon(
+                  if (user == null)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _openLogin,
+                            icon: const Icon(Icons.login),
+                            label: const Text('Sign In'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
                             onPressed: _openRegister,
                             icon: const Icon(Icons.person_add_outlined),
-                            label: const Text('Create Account'),
-                          )
-                        : OutlinedButton.icon(
-                            onPressed: _signOut,
-                            icon: const Icon(Icons.logout),
-                            label: const Text('Sign Out'),
+                            label: const Text('Register'),
                           ),
-                  ),
+                        ),
+                      ],
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _signOut,
+                        icon: const Icon(Icons.logout),
+                        label: const Text('Sign Out'),
+                      ),
+                    ),
                 ],
               ),
             ),
