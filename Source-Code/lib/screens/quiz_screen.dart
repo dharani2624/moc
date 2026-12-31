@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/info_card.dart';
+import '../widgets/section_header.dart';
 
 class _QuizQuestion {
   const _QuizQuestion({
@@ -16,6 +20,39 @@ class _QuizQuestion {
   final int correctIndex;
   final String explanation;
 }
+
+class _QuizResultRecord {
+  const _QuizResultRecord({
+    required this.level,
+    required this.score,
+    required this.total,
+    required this.timestamp,
+  });
+
+  final String level;
+  final int score;
+  final int total;
+  final String timestamp;
+
+  int get incorrect => total - score;
+
+  Map<String, dynamic> toJson() => {
+        'level': level,
+        'score': score,
+        'total': total,
+        'timestamp': timestamp,
+      };
+
+  factory _QuizResultRecord.fromJson(Map<String, dynamic> json) =>
+      _QuizResultRecord(
+        level: json['level'] as String,
+        score: json['score'] as int,
+        total: json['total'] as int,
+        timestamp: json['timestamp'] as String,
+      );
+}
+
+const _quizResultsKey = 'urbania_quiz_results';
 
 const Map<String, List<_QuizQuestion>> _quizBank = {
   'Easy': [
@@ -139,11 +176,36 @@ const Map<String, List<_QuizQuestion>> _quizBank = {
   ],
 };
 
-class QuizScreen extends StatelessWidget {
+class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
 
-  void _startQuiz(BuildContext context, String level, Color color) {
-    Navigator.of(context).push(
+  @override
+  State<QuizScreen> createState() => _QuizScreenState();
+}
+
+class _QuizScreenState extends State<QuizScreen> {
+  List<_QuizResultRecord> _history = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_quizResultsKey);
+    if (raw == null || raw.isEmpty) return;
+    final list = (jsonDecode(raw) as List<dynamic>)
+        .map((e) => _QuizResultRecord.fromJson(e as Map<String, dynamic>))
+        .toList();
+    if (mounted) {
+      setState(() => _history = list);
+    }
+  }
+
+  Future<void> _startQuiz(String level, Color color) async {
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => _QuizSessionScreen(
           level: level,
@@ -152,6 +214,7 @@ class QuizScreen extends StatelessWidget {
         ),
       ),
     );
+    _loadHistory();
   }
 
   @override
@@ -199,7 +262,7 @@ class QuizScreen extends StatelessWidget {
             subtitle: '3 questions • Basics of municipal services',
             accentColor: const Color(0xFF2D6A4F),
             trailing: const Icon(Icons.play_arrow_rounded),
-            onTap: () => _startQuiz(context, 'Easy', const Color(0xFF2D6A4F)),
+            onTap: () => _startQuiz('Easy', const Color(0xFF2D6A4F)),
           ),
           const SizedBox(height: 10),
           InfoCard(
@@ -208,7 +271,7 @@ class QuizScreen extends StatelessWidget {
             subtitle: '3 questions • Eligibility & document rules',
             accentColor: AppTheme.accentGold,
             trailing: const Icon(Icons.play_arrow_rounded),
-            onTap: () => _startQuiz(context, 'Medium', AppTheme.accentGold),
+            onTap: () => _startQuiz('Medium', AppTheme.accentGold),
           ),
           const SizedBox(height: 10),
           InfoCard(
@@ -217,8 +280,25 @@ class QuizScreen extends StatelessWidget {
             subtitle: '3 questions • Departments & NOC clearances',
             accentColor: AppTheme.primaryNavy,
             trailing: const Icon(Icons.play_arrow_rounded),
-            onTap: () => _startQuiz(context, 'Difficult', AppTheme.primaryNavy),
+            onTap: () => _startQuiz('Difficult', AppTheme.primaryNavy),
           ),
+          if (_history.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            const SectionHeader(title: 'Previous Results'),
+            const SizedBox(height: 10),
+            ..._history.take(5).map(
+                  (r) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: InfoCard(
+                      icon: Icons.history_outlined,
+                      title: '${r.level} Quiz — ${r.score}/${r.total}',
+                      subtitle:
+                          'Correct: ${r.score} • Incorrect: ${r.incorrect} • ${r.timestamp}',
+                      accentColor: AppTheme.secondaryTeal,
+                    ),
+                  ),
+                ),
+          ],
         ],
       ),
     );
@@ -244,6 +324,7 @@ class _QuizSessionScreenState extends State<_QuizSessionScreen> {
   int _index = 0;
   int _score = 0;
   int? _selectedOption;
+  final Map<int, int> _answers = {};
   bool _finished = false;
 
   void _selectOption(int optionIndex) {
@@ -251,13 +332,37 @@ class _QuizSessionScreenState extends State<_QuizSessionScreen> {
     final isCorrect = optionIndex == widget.questions[_index].correctIndex;
     setState(() {
       _selectedOption = optionIndex;
+      _answers[_index] = optionIndex;
       if (isCorrect) _score++;
     });
   }
 
-  void _next() {
+  Future<void> _saveResult() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_quizResultsKey);
+    final list = <Map<String, dynamic>>[];
+    if (raw != null && raw.isNotEmpty) {
+      list.addAll((jsonDecode(raw) as List<dynamic>).cast<Map<String, dynamic>>());
+    }
+    final now = DateTime.now();
+    final label =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    list.insert(
+      0,
+      _QuizResultRecord(
+        level: widget.level,
+        score: _score,
+        total: widget.questions.length,
+        timestamp: label,
+      ).toJson(),
+    );
+    await prefs.setString(_quizResultsKey, jsonEncode(list));
+  }
+
+  Future<void> _next() async {
     if (_index + 1 >= widget.questions.length) {
-      setState(() => _finished = true);
+      await _saveResult();
+      if (mounted) setState(() => _finished = true);
     } else {
       setState(() {
         _index++;
@@ -271,6 +376,7 @@ class _QuizSessionScreenState extends State<_QuizSessionScreen> {
       _index = 0;
       _score = 0;
       _selectedOption = null;
+      _answers.clear();
       _finished = false;
     });
   }
@@ -280,58 +386,117 @@ class _QuizSessionScreenState extends State<_QuizSessionScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     if (_finished) {
+      final total = widget.questions.length;
+      final incorrect = total - _score;
+
       return Scaffold(
-        appBar: AppBar(title: Text('${widget.level} Quiz Result')),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Card(
+        appBar: AppBar(title: Text('${widget.level} Quiz Results')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+          children: [
+            Card(
+              color: AppTheme.primaryNavy,
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.emoji_events_outlined,
-                      size: 52,
-                      color: widget.accentColor,
+                      size: 46,
+                      color: AppTheme.accentGold,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Text(
-                      'Score: $_score / ${widget.questions.length}',
+                      'Total Score: $_score / $total',
                       style: textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _score == widget.questions.length
-                          ? 'Excellent! You know your municipal procedures well.'
-                          : 'Good effort! Review the service guides and try again.',
-                      textAlign: TextAlign.center,
-                      style: textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: _restart,
-                        child: const Text('Try Again'),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('Back to Levels'),
-                      ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _ResultBadge(
+                          label: 'Correct',
+                          value: '$_score',
+                          color: const Color(0xFF2D6A4F),
+                        ),
+                        const SizedBox(width: 12),
+                        _ResultBadge(
+                          label: 'Incorrect',
+                          value: '$incorrect',
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ),
-          ),
+            const SizedBox(height: 20),
+            const SectionHeader(title: 'Answer Review & Explanations'),
+            const SizedBox(height: 10),
+            ...widget.questions.asMap().entries.map((entry) {
+              final i = entry.key;
+              final q = entry.value;
+              final picked = _answers[i];
+              final isCorrect = picked == q.correctIndex;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              isCorrect ? Icons.check_circle : Icons.cancel,
+                              color: isCorrect
+                                  ? const Color(0xFF2D6A4F)
+                                  : Theme.of(context).colorScheme.error,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                q.question,
+                                style: textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Correct answer: ${q.options[q.correctIndex]}',
+                          style: textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF2D6A4F),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(q.explanation, style: textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: _restart,
+              child: const Text('Retry Quiz'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Previous Results & Levels'),
+            ),
+          ],
         ),
       );
     }
@@ -402,10 +567,7 @@ class _QuizSessionScreenState extends State<_QuizSessionScreen> {
               color: AppTheme.primaryNavy.withValues(alpha: 0.08),
               child: Padding(
                 padding: const EdgeInsets.all(14),
-                child: Text(
-                  q.explanation,
-                  style: textTheme.bodyMedium,
-                ),
+                child: Text(q.explanation, style: textTheme.bodyMedium),
               ),
             ),
             const SizedBox(height: 16),
@@ -413,12 +575,42 @@ class _QuizSessionScreenState extends State<_QuizSessionScreen> {
               onPressed: _next,
               child: Text(
                 _index + 1 >= widget.questions.length
-                    ? 'View Score'
+                    ? 'View Results'
                     : 'Next Question',
               ),
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _ResultBadge extends StatelessWidget {
+  const _ResultBadge({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        '$label: $value',
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
