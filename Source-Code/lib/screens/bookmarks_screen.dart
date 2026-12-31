@@ -38,6 +38,11 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     await _load();
   }
 
+  Future<void> _clearAll() async {
+    await _bookmarkService.clearAll();
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final savedServices = municipalityServices
@@ -45,7 +50,16 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Saved Bookmarks')),
+      appBar: AppBar(
+        title: const Text('Saved Bookmarks'),
+        actions: [
+          if (savedServices.isNotEmpty)
+            TextButton(
+              onPressed: _clearAll,
+              child: const Text('Clear all'),
+            ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : savedServices.isEmpty
