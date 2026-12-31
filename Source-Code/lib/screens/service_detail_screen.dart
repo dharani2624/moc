@@ -137,6 +137,24 @@ class ServiceDetailScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 18),
+          const SectionHeader(title: 'Eligibility'),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.verified_user_outlined, color: accentColor, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(service.eligibility, style: textTheme.bodyMedium),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 22),
           const SectionHeader(title: 'Step-by-Step Procedure'),
           const SizedBox(height: 10),
@@ -199,6 +217,52 @@ class ServiceDetailScreen extends StatelessWidget {
                       ),
                     )
                     .toList(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const SectionHeader(title: 'Official Reference & Disclaimer'),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.link_outlined,
+                        color: AppTheme.primaryNavy,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          service.officialReferenceLabel,
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    service.officialReferenceUrl,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppTheme.secondaryTeal,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Note: Fees, timelines, and exact document lists vary by municipality. Always verify final requirements on your local Urban Local Body (ULB) official portal before applying.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
