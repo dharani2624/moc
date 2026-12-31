@@ -9,6 +9,7 @@ import 'checklist_screen.dart';
 import 'login_screen.dart';
 import 'reference_screen.dart';
 import 'register_screen.dart';
+import 'user_dashboard_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -154,6 +155,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 22),
           const SectionHeader(title: 'Saved & Quick Links'),
+          const SizedBox(height: 10),
+          InfoCard(
+            icon: Icons.dashboard_outlined,
+            title: 'Citizen Dashboard',
+            subtitle: 'Service stats, updates, facilities & recent items',
+            accentColor: AppTheme.primaryNavy,
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const UserDashboardScreen(),
+              ),
+            ),
+          ),
           const SizedBox(height: 10),
           InfoCard(
             icon: Icons.checklist_outlined,
