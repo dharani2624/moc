@@ -54,11 +54,87 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _editProfile() async {
+    final user = _currentUser;
+    if (user == null) return;
+    final nameController = TextEditingController(text: user.name);
+    final mobileController = TextEditingController(text: user.mobile);
+    final formKey = GlobalKey<FormState>();
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Update Profile'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: nameController,
+                textCapitalization: TextCapitalization.words,
+                validator: (v) =>
+                    (v?.trim().length ?? 0) < 2 ? 'Enter a valid name.' : null,
+                decoration: const InputDecoration(
+                  labelText: 'Full Name',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: mobileController,
+                keyboardType: TextInputType.phone,
+                validator: (v) {
+                  final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                  if (digits.length < 10 || digits.length > 15) {
+                    return 'Enter a valid 10–15 digit number.';
+                  }
+                  return null;
+                },
+                decoration: const InputDecoration(
+                  labelText: 'Mobile Number',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              if (!(formKey.currentState?.validate() ?? false)) return;
+              final res = await _authService.updateProfile(
+                name: nameController.text,
+                mobile: mobileController.text,
+              );
+              if (!dialogContext.mounted) return;
+              Navigator.of(dialogContext).pop();
+              if (!mounted) return;
+              if (res.success && res.user != null) {
+                setState(() => _currentUser = res.user);
+              }
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(res.message ?? 'Profile updated.')),
+              );
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _signOut() async {
     await _authService.signOut();
-    if (mounted) {
-      setState(() => _currentUser = null);
-    }
+    if (!mounted) return;
+    setState(() => _currentUser = null);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Signed out securely.')),
+    );
   }
 
   @override
@@ -142,13 +218,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ],
                     )
                   else
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: _signOut,
-                        icon: const Icon(Icons.logout),
-                        label: const Text('Sign Out'),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _editProfile,
+                            icon: const Icon(Icons.edit_outlined),
+                            label: const Text('Edit Profile'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _signOut,
+                            icon: const Icon(Icons.logout),
+                            label: const Text('Sign Out'),
+                          ),
+                        ),
+                      ],
                     ),
                 ],
               ),

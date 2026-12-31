@@ -204,6 +204,50 @@ class AuthService {
     );
   }
 
+  Future<AuthResult> updateProfile({
+    required String name,
+    required String mobile,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final currentEmail = prefs.getString(_currentUserKey);
+    if (currentEmail == null) {
+      return const AuthResult(
+        success: false,
+        message: 'No signed-in user found.',
+      );
+    }
+
+    final users = await _loadUsers();
+    final index = users.indexWhere((u) => u.email == currentEmail);
+    if (index == -1) {
+      return const AuthResult(
+        success: false,
+        message: 'Account not found.',
+      );
+    }
+
+    final existing = users[index];
+    final updated = RegisteredUser(
+      name: name.trim(),
+      email: existing.email,
+      mobile: mobile.trim(),
+      passwordSalt: existing.passwordSalt,
+      passwordHash: existing.passwordHash,
+      createdAt: existing.createdAt,
+    );
+    users[index] = updated;
+
+    await prefs.setString(
+      _usersKey,
+      jsonEncode(users.map((u) => u.toJson()).toList()),
+    );
+    return AuthResult(
+      success: true,
+      message: 'Profile updated successfully.',
+      user: updated,
+    );
+  }
+
   Future<void> signOut() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_currentUserKey);
