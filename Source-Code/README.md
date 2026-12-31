@@ -1,20 +1,22 @@
-# Source-Code/
+# Urbania Source Code
 
-The Flutter application lives here. All `flutter` commands run from this folder.
+Flutter source code for **Urbania — Citizen Municipality Guide** (`com.urbania.guide`).
 
-```powershell
-cd Source-Code
+## Folder Structure
+
+- `lib/core/` — App constants (`AppConstants`).
+- `lib/data/` — Structured municipality services data (7 core services).
+- `lib/models/` — Data models (`MunicipalityService`).
+- `lib/routes/` — Navigation tab indices (`AppRoutes`).
+- `lib/screens/` — Splash, Home, Services & Search, Service Detail, Guide, Quiz, Profile, Login, Register, Dashboard, Checklist, Bookmarks, Notifications, FAQs, and Help & Support screens.
+- `lib/services/` — `AuthService`, `BookmarkService`, and `LocalDatabase` persistence layer.
+- `lib/theme/` — Material 3 light & dark government-service theme (`AppTheme`).
+- `lib/widgets/` — Reusable `InfoCard` and `SectionHeader` components.
+- `test/` — Widget and unit tests covering navigation, services data, `AuthService`, `BookmarkService`, and `LocalDatabase`.
+
+## Running Tests
+
+```bash
 flutter pub get
-flutter run -d chrome --web-port=8080
-flutter run            # Android device / emulator
-flutter build apk --release
+flutter test
 ```
-
-## Starting a new project here
-
-If this folder is empty, scaffold the app in place:
-
-```powershell
-flutter create . --project-name <your_app> --org com.example --platforms=android,web
-```
-
