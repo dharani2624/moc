@@ -4,6 +4,7 @@ import '../core/app_constants.dart';
 import '../theme/app_theme.dart';
 import '../widgets/info_card.dart';
 import '../widgets/section_header.dart';
+import 'notifications_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -61,8 +62,12 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               IconButton(
-                onPressed: onOpenReference,
-                tooltip: 'Help & Contacts',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const NotificationsScreen(),
+                  ),
+                ),
+                tooltip: 'Notifications',
                 icon: const Icon(Icons.notifications_outlined),
               ),
             ],
