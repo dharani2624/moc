@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/municipality_service.dart';
+import '../services/bookmark_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/section_header.dart';
 
-class ServiceDetailScreen extends StatelessWidget {
+class ServiceDetailScreen extends StatefulWidget {
   const ServiceDetailScreen({
     super.key,
     required this.service,
@@ -17,12 +18,61 @@ class ServiceDetailScreen extends StatelessWidget {
   final Color accentColor;
 
   @override
+  State<ServiceDetailScreen> createState() => _ServiceDetailScreenState();
+}
+
+class _ServiceDetailScreenState extends State<ServiceDetailScreen> {
+  final _bookmarkService = BookmarkService();
+  bool _isBookmarked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBookmark();
+  }
+
+  Future<void> _loadBookmark() async {
+    final saved = await _bookmarkService.isBookmarked(widget.service.id);
+    if (mounted) setState(() => _isBookmarked = saved);
+  }
+
+  Future<void> _toggleBookmark() async {
+    final added = await _bookmarkService.toggleBookmark(widget.service.id);
+    if (!mounted) return;
+    setState(() => _isBookmarked = added);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added
+              ? 'Saved to bookmarks.'
+              : 'Removed from bookmarks.',
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final service = widget.service;
+    final icon = widget.icon;
+    final accentColor = widget.accentColor;
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(service.title)),
+      appBar: AppBar(
+        title: Text(service.title),
+        actions: [
+          IconButton(
+            tooltip: _isBookmarked ? 'Remove bookmark' : 'Save bookmark',
+            onPressed: _toggleBookmark,
+            icon: Icon(
+              _isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+              color: _isBookmarked ? AppTheme.accentGold : null,
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [

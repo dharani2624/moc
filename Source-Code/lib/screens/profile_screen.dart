@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/info_card.dart';
 import '../widgets/section_header.dart';
+import 'bookmarks_screen.dart';
 import 'checklist_screen.dart';
 import 'login_screen.dart';
 import 'reference_screen.dart';
@@ -165,6 +166,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const UserDashboardScreen(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          InfoCard(
+            icon: Icons.bookmarks_outlined,
+            title: 'Saved Bookmarks',
+            subtitle: 'Quick access to your favorite services & guides',
+            accentColor: AppTheme.accentGold,
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const BookmarksScreen(),
               ),
             ),
           ),
