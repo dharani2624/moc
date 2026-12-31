@@ -64,6 +64,7 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   static const _readIdsKey = 'urbania_read_notifications';
   Set<String> _readIds = {};
+  bool _unreadOnly = false;
 
   @override
   void initState() {
@@ -146,8 +147,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          ..._notifications.map((item) {
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              ChoiceChip(
+                selected: !_unreadOnly,
+                label: const Text('All'),
+                onSelected: (_) => setState(() => _unreadOnly = false),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                selected: _unreadOnly,
+                label: Text('Unread ($unreadCount)'),
+                onSelected: (_) => setState(() => _unreadOnly = true),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ..._notifications
+              .where((item) => !_unreadOnly || !_readIds.contains(item.id))
+              .map((item) {
             final isRead = _readIds.contains(item.id);
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
